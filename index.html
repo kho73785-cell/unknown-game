@@ -7159,10 +7159,62 @@ B(M.stone,x,8.5,-2.42,.44,9.1,.66);
 P(M.shaft,x+.2,8.3,-.84,5,9.2,0,0,-.085);
 P(M.blueGlow,x,10,-1.3,7,9);
 }
-B(M.stone,160.55,7.8,-.1,.55,7.6,5.1);
+B(M.stone,160.55,10.6,-.1,.55,2.2,5.1);B(M.stone,160.55,5.9,-2.35,.55,3.8,.6);
 B(M.stone,154.4,12.25,-.24,12.5,.52,5.9);
 P(basic(0xc7e8e7,{transparent:true,opacity:.8,depthWrite:false}),158.7,8.2,-2.76,3.24,8.8);
 P(M.blueGlow,157.2,7.85,-1.5,9,11);
+
+// ===== CHAPTER 2: ASCENT TO THE SURFACE =====
+const CH2_PLATFORMS=[
+[160,168,4],[168,171,4.55],[171.6,174.6,5.1],[175.2,182,5.65],
+[181.6,188,9],[188,191,9.55],[191.6,194.6,10.1],[195.4,209,10.1],
+[208.6,215,13.6],[215,218,14.15],[218.6,221.6,14.7],[222.2,225.2,15.25],
+[225,238.5,18.7]
+];
+const LADDERS=[
+{x:143.53,z:-.42,base:0,top:4,exitX:144.55,exitDir:1},
+{x:181,z:-.42,base:5.65,top:9,exitX:182.05,exitDir:1},
+{x:208,z:-.42,base:10.1,top:13.6,exitX:209.05,exitDir:1},
+{x:224.4,z:-.42,base:15.25,top:18.7,exitX:225.45,exitDir:1}
+];
+for(const [x1,x2,top] of CH2_PLATFORMS){
+const w=x2-x1,cx=(x1+x2)/2;
+B(M.stone,cx,top-.19,0,w,.38,4.4);
+B(M.floor,cx,top-.015,0,w,.05,4.1);
+B(M.steel,cx,top-.06,2.12,w,.1,.1);
+B(M.iron,cx,top-.45,-1.9,w,.18,.24);
+for(let x=x1+.7;x<x2;x+=2.6){
+B(M.iron,x,top-2.2,-1.75,.22,4.1,.22);
+B(M.iron,x,top-1.1,1.95,.14,1.9,.14);
+C(M.rust,x,top-3.6,-1.75,.3,.5);
+}
+for(let x=x1+.4;x<x2;x+=1.5){C(M.iron,x,top+.55,1.95,.03,1.1);B(M.steel,x+.75,top+1.08,1.95,1.5,.05,.05)}
+}
+for(let x=160;x<238;x+=6){
+const lift=clamp((x-160)/78,0,1);
+B(M.wall,x+3,9+lift*9,-4.6,6.1,26,1.1);
+B(M.stone,x,10+lift*9,-4.0,.6,24,.7);
+for(let y=6;y<24;y+=3.4)if(rand()>.35)B(M.window,x+rr(1,5),y+lift*8,-4.02,.5,.85,.05);
+P(M.shaft,x+3,13+lift*8,-2.2,5.5,15+lift*7,0,0,-.06);
+P(M.blueGlow,x+3,15+lift*8,-2.8,8,12);
+lamp(x+1.2,7.5+lift*11,-1.4,true);
+cable(x,x+6,11+lift*10,-3.2,.7);
+}
+for(const L of LADDERS.slice(1)){
+ladder(L.x,L.base,L.z,L.top-L.base);
+for(const a of[-1,1])C(M.rust,L.x+a*.35,L.top+.66,L.z,.04,1.32);
+B(M.iron,L.x,L.top-.05,-1.7,1.5,.16,.3);
+}
+sign(163.5,6.1,-3.9,'07','ASCENT',true);
+sign(198.5,12.4,-3.9,'08','SILENCE',true);
+sign(228.5,21.2,-3.9,'09','SURFACE',true);
+// sunlight exit
+B(M.stone,234.6,21.6,-2.3,.7,5.9,.8);B(M.stone,234.6,21.6,2.3,.7,5.9,.8);
+B(M.stone,234.6,24.7,0,.7,.7,5.4);
+P(basic(0xfff3cf,{transparent:true,opacity:.92,depthWrite:false}),235.4,21.4,-.6,7.5,7.5);
+P(M.blueGlow,233,21.6,-1.2,13,11);
+B(basic(0x51794e,{}),236.8,18.66,0,3.6,.12,4.6);
+for(let i=0;i<14;i++){const gx=235.4+rr(0,2.8),gz=rr(-2,2);C(basic(0x6d9a5b,{}),gx,18.95,gz,.035,rr(.35,.7));S(basic(0x86b06a,{}),gx,19.25,gz,.16,.22,.16)}
 finishStatic();
 
 const doors=[];
@@ -7263,7 +7315,10 @@ climb:false,climbPhase:0,action:0,actionTarget:null,
 step:0,turn:0,landing:0,actualSpeed:0,sneaking:false,
 runJump:null,mantle:null,travel:0
 };
-function groundHeight(x){return x>=144?4:0}
+function groundHeight(x){
+if(x>=160){let best=-12;for(const [a,b,t] of CH2_PLATFORMS)if(x>=a&&x<=b)best=Math.max(best,t);return best}
+return x>=144?4:0;
+}
 function groundAt(x){
 let y=groundHeight(x);
 if(x>=34&&x<67)y=Math.max(y,.037);
@@ -7703,10 +7758,11 @@ target.lerp(goal,p.grip);
 if(h.climbBlend>.001){
 const i=a.side==='Left'?0:1;
 const cc=p.climbPhase+(i?0:PI);
-const rungY=.18+Math.round((p.y+1.37+.249*Math.cos(cc)-.18)/.29)*.29;
-const rail=clamp((rungY-4.24)/.29,0,1);
-const y=clamp(rungY,.18,5.69);
-target.lerp(V(143.53+side*(.218+.132*rail),y,-.42),h.climbBlend);
+const Ld=p.ladder||LADDERS[0];
+const rungY=Ld.base+.18+Math.round((p.y+1.37+.249*Math.cos(cc)-Ld.base-.18)/.29)*.29;
+const rail=clamp((rungY-(Ld.top+.24))/.29,0,1);
+const y=clamp(rungY,Ld.base+.18,Ld.top+1.69);
+target.lerp(V(Ld.x+side*(.218+.132*rail),y,Ld.z),h.climbBlend);
 }
 if(p.radioPose>.001&&side===1){
 const ear=bonePosition(h.bones.Head).add(heroVector(.01,.045,.12));
@@ -7804,8 +7860,9 @@ pitch=mix(pitch,-.21+falling*.13,air);
 let footTarget=heroPoint(fx,fy+l.sole,fz);
 if(climb>.001){
 const cc=p.climbPhase+i*PI;
-const rungY=.18+Math.round((p.y+.18+.13*Math.cos(cc)-.18)/.29)*.29;
-const rung=V(143.53+side*.17,clamp(rungY,.18,4.24)+l.sole,-.328);
+const Ld=p.ladder||LADDERS[0];
+const rungY=Ld.base+.18+Math.round((p.y+.18+.13*Math.cos(cc)-Ld.base-.18)/.29)*.29;
+const rung=V(Ld.x+side*.17,clamp(rungY,Ld.base+.18,Ld.top+.24)+l.sole,Ld.z+.092);
 rung.y+=Math.max(0,Math.sin(cc))*.09;
 footTarget.lerp(rung,climb);
 pitch=mix(pitch,-.12,climb);
@@ -8199,7 +8256,7 @@ function createCreature(){
 const root=group(),inner=group(root);
 inner.rotation.y=PI/2;inner.scale.setScalar(MONSTER_SCALE);
 const shadow=plane(scene,M.shadow,0,.019,-1.1,2.7,1.55,-PI/2);
-const beast={root,inner,shadow,x:116,z:-1.3,yaw:PI,dir:-1,mode:'patrol',timer:5,target:116,
+const beast={root,inner,shadow,x:116,y:0,z:-1.3,yaw:PI,dir:-1,mode:'patrol',timer:5,target:116,zone:1,minX:102.25,maxX:130.1,patrolMin:106,patrolMax:125,
 speed:0,phase:0,breath:0,noise:0,mixer:null,actions:{},anim:'',attackT:0,attackFrom:116,
 attackDir:-1,attackTravel:0,slamDone:false,loaded:false};
 (async()=>{
@@ -8235,7 +8292,10 @@ next.setEffectiveTimeScale(rate);
 }
 const beast=createCreature();
 function updateCreature(dt){
-const b=beast,active=p.x>98&&p.x<134&&state==='play',distance=Math.abs(p.x-b.x);
+const b=beast;
+if(b.zone===1&&p.x>193){b.zone=2;b.x=203;b.y=10.1;b.minX=196.2;b.maxX=208.2;b.patrolMin=198;b.patrolMax=206;b.dir=-1;b.mode='patrol';b.timer=4;b.target=203}
+if(b.zone===2&&p.x<160){b.zone=1;b.x=116;b.y=0;b.minX=102.25;b.maxX=130.1;b.patrolMin=106;b.patrolMax=125;b.mode='patrol';b.timer=5}
+const active=((b.zone===1&&p.x>98&&p.x<134)||(b.zone===2&&p.x>192&&p.x<212))&&state==='play',distance=Math.abs(p.x-b.x);
 if(!active&&b.mode!=='attack'){
 b.mode='patrol';b.z=damp(b.z,-1.45,2,dt);b.speed=0;
 }else{
@@ -8248,7 +8308,7 @@ b.x=b.attackFrom+b.attackDir*b.attackTravel*smooth((u-.2)/.42);
 b.z=damp(b.z,-.05,5,dt);b.speed=0;
 if(!b.slamDone&&u>=.6){
 b.slamDone=true;audio.creature(1.45);audio.hiss(180,.22,1.4);
-if(Math.abs(p.x-b.x)<1.05&&Math.abs(b.z-p.z)<.95&&p.y<1.2){die('THE LISTENER');return}
+if(Math.abs(p.x-b.x)<1.05&&Math.abs(b.z-p.z)<.95&&Math.abs(p.y-b.y)<1.2){die('THE LISTENER');return}
 }
 if(u>=1){b.mode='search';b.timer=2.6}
 }else{
@@ -8259,7 +8319,7 @@ if(distance<5.5&&b.mode!=='listen'){b.mode='chase';b.timer=3.6}
 }
 let targetSpeed=0;
 if(b.mode==='patrol'){
-if(b.x<106)b.dir=1;if(b.x>125)b.dir=-1;
+if(b.x<b.patrolMin)b.dir=1;if(b.x>b.patrolMax)b.dir=-1;
 targetSpeed=b.dir*.69;b.z=damp(b.z,-1.45,3,dt);
 if(b.timer<=0){b.mode='search';b.timer=1.8+rand()*1.8}
 }else if(b.mode==='search'){
@@ -8276,15 +8336,15 @@ else if(Math.abs(b.x-b.target)<.45||b.timer<=0){b.mode='search';b.timer=2.9}
 if(loud){b.target=p.x;b.timer=3.6}
 b.dir=Math.sign(b.target-b.x)||b.dir;targetSpeed=b.dir*5.51;
 b.z=damp(b.z,-.05,5,dt);
-if(distance<2.3&&Math.abs(b.z-p.z)<.9&&p.y<1.2){
+if(distance<2.3&&Math.abs(b.z-p.z)<.9&&Math.abs(p.y-b.y)<1.2){
 b.mode='attack';b.attackT=0;b.attackFrom=b.x;b.attackDir=b.dir;
 b.attackTravel=clamp(distance-.55,.7,2.6);b.slamDone=false;
 audio.creature(1.3);
 }else if(b.timer<=0||(!loud&&Math.abs(b.target-b.x)<.43)){b.mode='search';b.timer=3.5}
 }
 b.speed=damp(b.speed,targetSpeed,5.5,dt);
-b.x=clamp(b.x+b.speed*dt,102.25,130.1);
-if(b.x<=102.26)b.dir=1;if(b.x>=130.09)b.dir=-1;
+b.x=clamp(b.x+b.speed*dt,b.minX,b.maxX);
+if(b.x<=b.minX+.01)b.dir=1;if(b.x>=b.maxX-.01)b.dir=-1;
 }
 b.breath-=dt;
 if(b.breath<=0){
@@ -8293,9 +8353,9 @@ b.breath=b.mode==='chase'?.72:rr(2.15,3.33);
 }
 }
 b.phase+=Math.abs(b.speed)*dt*4.1;b.yaw=damp(b.yaw,b.dir===1?0:PI,7,dt);
-b.root.position.set(b.x,.015,b.z);b.root.rotation.y=b.yaw;
+b.root.position.set(b.x,b.y+.015,b.z);b.root.rotation.y=b.yaw;
 b.root.visible=Math.abs(p.x-b.x)<26;
-b.shadow.visible=b.root.visible;b.shadow.position.set(b.x,.021,b.z);
+b.shadow.visible=b.root.visible;b.shadow.position.set(b.x,b.y+.021,b.z);
 if(!b.root.visible)return;
 const spd=Math.abs(b.speed);
 if(b.mode==='attack')setBeastAnim(b,'Attack',1.35,.12);
@@ -8312,8 +8372,10 @@ dustGeo.setAttribute('position',new T.BufferAttribute(dustPos,3));
 const dust=new T.Points(dustGeo,new T.PointsMaterial({color:0xd1dbd7,size:.018,opacity:.34,transparent:true,depthWrite:false,sizeAttenuation:true}));
 scene.add(dust);
 const flood={active:false,done:false,front:66.5,time:0,height:0,baseHeight:.1,surge:1};
+const shaft={active:false,level:2.2,time:0};
 function waterSurfaceAt(x){
 let s=-Infinity;
+if(x>=160)s=Math.max(s,shaft.level);
 if(x>72.2&&x<96)s=Math.max(s,.122);
 if((flood.active||flood.done)&&x>=65.5&&x<=(flood.done?97.1:flood.front))s=Math.max(s,flood.done?1.85:flood.height);
 return s;
@@ -8425,6 +8487,10 @@ const shallow=new T.Mesh(new T.PlaneGeometry(23.75,3.89,120,16),shallowMat);
 shallow.rotation.x=-PI/2;shallow.position.set(84.1,.122,0);
 shallow.renderOrder=5;shallow.frustumCulled=false;scene.add(shallow);
 const shallowWetBand=plane(scene,wetBandMat,84.1,.085,-1.96,23.75,.17);shallowWetBand.renderOrder=3;
+const shaftWaterMat=makeWaterMaterial(.06,1.4,.82,.25);
+const shaftWater=new T.Mesh(new T.PlaneGeometry(80,4.3,160,10),shaftWaterMat);
+shaftWater.rotation.x=-PI/2;shaftWater.position.set(199,shaft.level,0);shaftWater.renderOrder=6;shaftWater.frustumCulled=false;scene.add(shaftWater);
+const shaftBody=box(scene,deepMat,199,0,0,80,1,4.1);shaftBody.renderOrder=4;
 const ripples=[],channelRipples=[];
 for(let i=0;i<18;i++){
 const o=part(waterRoot,'torus',M.foam.clone(),0,0,0,.12,.08,.12,PI/2);
@@ -8541,6 +8607,17 @@ spawnSplash(p.x-p.face*.22,surf+.02,p.z,Math.round(4+Math.abs(p.vx)*1.6),
 .38+Math.abs(p.vx)*.09+playerDepth*.5,-p.face);
 }
 }else wakeTimer=0;
+shaftWaterMat.uniforms.uTime.value=worldTime;shaftWaterMat.uniforms.uFront.value=999;
+if(p.x>=160&&state==='play'&&!shaft.active){shaft.active=true;shaft.time=0;shaft.level=Math.min(shaft.level,p.y-1.8);toast('THE WATER IS RISING')}
+if(shaft.active&&state==='play'){
+shaft.time+=dt;
+const cap=(cp>=10?17.2:cp>=9?9.3:cp>=8?7.6:3.4);
+shaft.level=Math.min(cap,shaft.level+dt*.055);
+if(p.x>=160&&p.y<shaft.level+.18)die('THE RISING WATER');
+}
+shaftWater.visible=p.x>148;shaftBody.visible=shaftWater.visible;
+shaftWater.position.y=shaft.level+Math.sin(worldTime*1.9)*.02;
+shaftBody.position.set(199,shaft.level/2-.4,0);shaftBody.scale.set(80,shaft.level+.8,4.1);
 if(flood.active&&!flood.done&&state==='play'){
 flood.time+=dt;
 flood.surge=1+.3*Math.sin(flood.time*2.1)+.16*Math.sin(flood.time*5.3+1.7);
@@ -8714,7 +8791,11 @@ const checkpoints=[
 {x:68.4,title:'RISING WATER',number:'IV'},
 {x:99.6,title:'THE LISTENER',number:'V'},
 {x:131.3,title:'THE HIDDEN CITY',number:'VI'},
-{x:145.2,title:'THE ASCENT',number:'VII'}
+{x:145.2,title:'THE ASCENT',number:'VII'},
+{x:161.5,title:'الطلوع للسطح · ASCENT TO THE SURFACE',number:'II'},
+{x:183,title:'THE SHAFT',number:'II'},
+{x:196.2,title:'THE LISTENER RETURNS',number:'II'},
+{x:209.8,title:'DAYLIGHT ABOVE',number:'II'}
 ];
 function toast(text){$('toast').textContent=text;$('toast').style.opacity=1;toastTimer=2.75}
 function chapter(i){
@@ -8781,12 +8862,12 @@ function keyDown(code,repeat=false){if(!keys.has(code)&&!repeat)pressed.add(code
 function keyUp(code){keys.delete(code)}
 function restore(data=null){
 setRadio(false);releaseGrab();
-cp=clamp(Math.floor(Number(data?.cp)||0),0,6);
+cp=clamp(Math.floor(Number(data?.cp)||0),0,10);
 p.x=checkpoints[cp].x;p.y=groundAt(p.x);p.z=0;
 p.vx=p.vy=p.phase=p.move=p.land=p.run=p.crouch=p.action=p.climbPhase=p.grip=p.radioPose=0;
 p.actualSpeed=0;p.sneaking=false;p.travel=0;
 p.runJump=null;p.mantle=null;
-p.ground=true;p.face=1;p.yaw=0;p.climb=false;p.wet=0;
+p.ground=true;p.face=1;p.yaw=0;p.climb=false;p.ladder=null;p.wet=0;
 p.actionTarget=null;coyote=0;climbMark=0;
 crate.x=clamp(Number(data?.crate)||18,crate.min,crate.max);
 cart.x=clamp(Number(data?.cart)||48.7,cart.min,cart.max);
@@ -8794,7 +8875,10 @@ brake.on=!!data?.brake||cp>=3;cityLever.on=!!data?.city||cp>=6;
 door1.open=!!data?.door1||cp>=2;door2.open=!!data?.door2||cp>=3;gate.open=!!data?.gate||cp>=6;
 for(const d of doors){d.t=d.open?1:0;d.sliding.position.y=d.t*(d.h+.35)}
 flood.active=false;flood.done=cp>=4;flood.front=66.5;flood.time=0;flood.height=.1;flood.baseHeight=.1;flood.surge=1;
-beast.x=116;beast.z=-1.45;beast.dir=-1;beast.speed=0;beast.mode='patrol';beast.timer=5;
+if(cp>=9){beast.zone=2;beast.x=203;beast.y=10.1;beast.minX=196.2;beast.maxX=208.2;beast.patrolMin=198;beast.patrolMax=206}
+else{beast.zone=1;beast.x=116;beast.y=0;beast.minX=102.25;beast.maxX=130.1;beast.patrolMin=106;beast.patrolMax=125}
+beast.z=-1.45;beast.dir=-1;beast.speed=0;beast.mode='patrol';beast.timer=5;
+shaft.active=false;shaft.time=0;shaft.level=cp>=10?12.2:cp>=9?7.8:cp>=8?6.4:2.2;
 danger=0;introTime=openingLength;camLook=0;
 updatePuzzles(.01);updateWater(0);
 stopCharacterClip();
@@ -8810,17 +8894,17 @@ audio.tone(102,24,.2,1.05,'triangle');audio.hiss(300,.16,1.25);updateTouch();
 function finishDeath(){
 restore(saved||{cp});state='play';toast('◇  CHECKPOINT RESTORED');updateTouch();
 }
-function enterLadder(){
+function enterLadder(L=LADDERS[0]){
 if(p.mantle||p.runJump)return;
-p.climb=true;p.x=143.49;p.vx=p.vy=0;p.z=-.108;p.face=1;p.ground=false;
+p.climb=true;p.ladder=L;p.x=L.x-.04;p.vx=p.vy=0;p.z=L.z+.312;p.face=1;p.ground=false;
 p.actualSpeed=0;p.sneaking=false;
 releaseGrab();setRadio(false);resetFootLocks();audio.metal(.4);
 }
 function interact(){
 if(state!=='play'||p.mantle||p.runJump)return;
-if(p.climb){p.climb=false;p.ground=false;p.vy=0;p.z=0;return}
+if(p.climb){p.climb=false;p.ladder=null;p.ground=false;p.vy=0;p.z=0;return}
 if(p.grab){releaseGrab();return}
-if(Math.abs(p.x-143.53)<1.08&&p.y<.35){enterLadder();return}
+for(const L of LADDERS)if(Math.abs(p.x-L.x)<1.08&&Math.abs(p.y-L.base)<.4){enterLadder(L);return}
 for(const l of [brake,cityLever]){
 if(Math.abs(p.x-l.x)<1.34&&p.ground){
 if(!l.on){
@@ -8991,17 +9075,18 @@ if(p.radio){p.radioT-=dt;if(p.radioT<=0)setRadio(false)}
 p.action=Math.max(0,p.action-dt);
 const right=held('KeyD','ArrowRight'),left=held('KeyA','ArrowLeft');
 const dir=(right?1:0)-(left?1:0),down=held('KeyS','ArrowDown'),up=held('KeyW','ArrowUp');
-if(!p.climb&&!p.runJump&&p.x>142.41&&p.x<144&&p.y<.28&&up)enterLadder();
+if(!p.climb&&!p.runJump&&up)for(const L of LADDERS)if(Math.abs(p.x-L.x)<1.15&&Math.abs(p.y-L.base)<.35)enterLadder(L);
 if(p.climb){
 const direction=(up||right?1:0)-(down||left?1:0);
+const L=p.ladder||LADDERS[0];
 p.y+=direction*1.64*dt;p.climbPhase+=direction*dt*8.6;
-p.x=143.49;p.z=-.108;p.ground=false;p.move=0;p.actualSpeed=0;
-if(p.y>=3.97){
-p.y=4;p.x=144.55;p.z=0;p.climb=false;p.ground=true;p.face=1;resetFootLocks();audio.metal(.38);
-}else if(p.y<=0&&direction<0){
-p.y=0;p.x=143.09;p.z=0;p.climb=false;p.ground=true;resetFootLocks();
+p.x=L.x-.04;p.z=L.z+.312;p.ground=false;p.move=0;p.actualSpeed=0;
+if(p.y>=L.top-.03){
+p.y=L.top;p.x=L.exitX;p.z=0;p.climb=false;p.ladder=null;p.ground=true;p.face=1;resetFootLocks();audio.metal(.38);
+}else if(p.y<=L.base&&direction<0){
+p.y=L.base;p.x=L.x-.44;p.z=0;p.climb=false;p.ladder=null;p.ground=true;resetFootLocks();
 }
-p.y=Math.max(0,p.y);
+p.y=Math.max(L.base,p.y);
 const mark=Math.floor(Math.abs(p.climbPhase)/PI);
 if(mark!==climbMark){climbMark=mark;audio.metal(.22)}
 return;
@@ -9063,9 +9148,9 @@ const ob=p.grab,next=clamp(ob.x+p.vx*dt,ob.min,ob.max),delta=next-ob.x;
 ob.x=next;nx=ob.x-p.grabSide*(ob.handle+.445);
 if(Math.abs(delta)<.0001&&Math.abs(p.vx)>.1)p.vx=0;
 }
-nx=clamp(nx,-2.73,159.27);
-if(nx>=143.68&&p.y<3.74){nx=143.68;p.vx=0}
-if(p.x>=144&&nx<144){nx=144.08;p.vx=0}
+nx=clamp(nx,-2.73,237.6);
+if(p.x<160&&nx>=143.68&&nx<160&&p.y<3.74){nx=143.68;p.vx=0}
+if(p.x>=144&&p.x<160&&nx<144){nx=144.08;p.vx=0}
 for(const door of doors){
 if(door.t<.56){
 if(oldX<door.x&&nx>door.x-.51){nx=door.x-.51;p.vx=0}
@@ -9079,6 +9164,7 @@ if(p.y<top-.07&&Math.abs(nx-ob.x)<limit){
 nx=ob.x+(oldX<=ob.x?-limit:limit);p.vx=0;
 }
 }
+if(nx>=160){const nf=groundHeight(nx);if(nf>p.y+.62&&oldY<nf-.62){nx=oldX;p.vx=0}}
 p.x=nx;
 const floor=surfaceAt(p.x);
 if(p.runJump){
@@ -9092,7 +9178,7 @@ p.land=clamp(-p.vy/6,.25,1);
 audio.step(wet,p.x>34&&p.x<67,true,false);if(wet)splash(1.4+clamp(-p.vy/5,0,1.1));
 }
 p.y=floor;p.vy=0;p.ground=true;
-}else if(p.y<groundAt(p.x)){p.y=groundAt(p.x);p.vy=0;p.ground=true}
+}else if(p.y<groundAt(p.x)&&groundAt(p.x)-oldY<=.62){p.y=groundAt(p.x);p.vy=0;p.ground=true}
 else if(p.y>floor+.01)p.ground=false;
 }
 p.land=damp(p.land,0,9,dt);
@@ -9126,7 +9212,12 @@ toast('RUN  /  SHIFT');audio.metal(1.2);audio.hiss(280,.35,2.1);
 if(p.x>=99.2&&cp<4)checkpoint(4);
 if(p.x>131&&cp<5)checkpoint(5);
 if(p.x>144.79&&cp<6)checkpoint(6);
-if(p.x>=157.3){
+if(p.x>161&&cp<7)checkpoint(7);
+if(p.x>182.4&&p.y>8.6&&cp<8)checkpoint(8);
+if(p.x>195.8&&p.y>9.7&&cp<9)checkpoint(9);
+if(p.x>209.4&&p.y>13.2&&cp<10)checkpoint(10);
+if(p.y<-6)die('THE FALL');
+if(p.x>=234.2){
 state='endingMove';endTimer=0;setRadio(false);releaseGrab();show('prompt',false);updateTouch();
 p.runJump=null;p.mantle=null;p.y=groundAt(p.x);p.ground=true;
 }
@@ -9136,7 +9227,7 @@ let msg='';
 if(state==='play'&&!p.mantle){
 if(p.climb)msg='↑ / W  CLIMB  ·  ↓ / S  DESCEND';
 else if(p.grab)msg='← →  PUSH / PULL   ·   E  RELEASE';
-else if(Math.abs(p.x-143.53)<1.35&&p.y<.4)msg='E  /  ↑  CLIMB';
+else if(LADDERS.some(L=>Math.abs(p.x-L.x)<1.35&&Math.abs(p.y-L.base)<.45))msg='E  /  ↑  CLIMB';
 else if(Math.abs(p.x-brake.x)<1.35&&!brake.on)msg='E  RELEASE BRAKE';
 else if(Math.abs(p.x-cityLever.x)<1.35&&!cityLever.on)msg='E  OPEN THE CITY GATE';
 else{
@@ -9152,6 +9243,9 @@ else if(p.x>53&&p.x<63&&!door2.open)msg='MOVE THE CART TO THE WEIGH STATION';
 else if(p.x>68.7&&p.x<73.5&&!flood.done)msg='HOLD SHIFT TO RUN';
 else if(p.x>99.4&&p.x<106.7)msg='WALK QUIETLY  ·  S  SNEAK  ·  DO NOT RUN';
 else if(p.x>137.7&&p.x<139.4&&!gate.open)msg='THE GATE SWITCH IS BEHIND YOU';
+else if(p.x>160&&p.x<168)msg='CHAPTER II · CLIMB TO THE SURFACE · WATER BELOW';
+else if(p.x>195.8&&p.x<209)msg='WALK QUIETLY  ·  S  SNEAK  ·  DO NOT RUN';
+else if(p.x>225&&p.x<234)msg='SUNLIGHT';
 }
 }
 if(msg!==$('prompt').textContent)$('prompt').textContent=msg;
@@ -9185,7 +9279,7 @@ camera.lookAt(cameraAim);
 camLook=damp(camLook,clamp(p.vx*.24,-1.38,1.38),3.3,dt);
 const focus=p.x+.93+camLook,terrain=groundHeight(p.x);
 let yy=terrain+1.64+clamp(p.y-terrain,0,1.45)*.48;
-if(p.climb||p.mantle||p.x>141.9&&p.x<145.5)yy=p.y+1.65;
+if(p.climb||p.mantle||p.x>141.9)yy=p.y+1.65;
 camX=damp(camX,focus,5.1,dt);camY=damp(camY,yy,5.2,dt);
 const end=state==='endingMove'?smooth(endTimer/5):state==='ending'?1:0;
 camera.position.set(camX,camY+.31+end*1.05,distance+end*2.1);
@@ -9217,7 +9311,7 @@ const flicker=l.x>95&&l.x<123?1-.062*(.5+.5*Math.sin(worldTime*11.7))*(.5+.5*Mat
 light.intensity=l.power*flicker;
 }else light.intensity=0;
 }
-const city=range(p.x,128,147),exit=range(p.x,149,158);
+const city=range(p.x,128,147),exit=Math.max(range(p.x,149,158)*.55,range(p.x,205,234));
 scene.fog.color.setRGB(mix(.016,.086,city)+exit*.14,mix(.03,.131,city)+exit*.19,mix(.039,.16,city)+exit*.19);
 scene.fog.density=.049-city*.011;
 hemi.intensity=1.15+city*.48+exit*.72;
@@ -9269,7 +9363,7 @@ if(deathTimer<=0)finishDeath();
 }else if(state==='endingMove'){
 endTimer+=dt;
 const oldX=p.x;
-p.x=Math.min(158.88,p.x+dt*.52);
+p.x=Math.min(236.4,p.x+dt*.52);
 p.actualSpeed=(p.x-oldX)/dt;
 p.travel+=Math.abs(p.x-oldX);
 p.vx=p.actualSpeed;p.move=p.actualSpeed>.01?.6:0;p.run=0;p.phase+=dt*3.6;
