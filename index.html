@@ -7876,6 +7876,16 @@ solveBones(a.arm,a.fore,a.hand,target,heroVector(-1,-.2,a.sign*.44),a.l1,a.l2);
 }
 h.root.updateMatrixWorld(true);
 }
+function uprightHeroSpine(correction){
+if(!correction)return;
+const h=hero,b=h.bones,axis=heroVector(0,0,1);
+rotateWorld(b.Spine,axis,correction*.40);
+if(b.Spine1)rotateWorld(b.Spine1,axis,correction*.34);
+if(b.Spine2)rotateWorld(b.Spine2,axis,correction*.26);
+if(b.Neck)rotateWorld(b.Neck,axis,-correction*.30);
+if(b.Head)rotateWorld(b.Head,axis,-correction*.16);
+h.root.updateMatrixWorld(true);
+}
 function startCharacterClip(){
 if(!hero)return;
 const h=hero;
@@ -8032,6 +8042,7 @@ sampleAnimation(h,mode,h.gaitPhase*clip.duration,rate);
 h.offset.position.copy(h.baseOffset);
 h.offset.position.y+=h.clipFloor[mode]||0;
 applyHeroRoot();
+uprightHeroSpine(mode==='Run'?mix(1.02,.84,p.run):-.06);
 if(mode==='Walk'&&p.crouch>.01){
 const amount=p.crouch;
 const axis=heroVector(0,0,1);
@@ -8053,6 +8064,7 @@ applyAnimatedArmOverrides();
 const j=p.runJump;
 sampleAnimation(h,'JumpRun',j.time,j.rate);
 h.offset.position.copy(h.baseOffset);
+uprightHeroSpine(.95-.45*Math.sin(PI*clamp(j.time/1.16,0,1)));
 h.offset.position.y+=(h.clipFloor.JumpRun||0);
 h.root.position.set(p.x,j.baseY,p.z);
 h.root.rotation.set(0,p.yaw,0);
