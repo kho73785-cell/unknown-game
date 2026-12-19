@@ -57,6 +57,7 @@ input[type=range]{accent-color:#bf9b6d;width:46%}
 #chapterNum{font-size:9px;letter-spacing:5px;color:#c9aa7d}
 #chapterName{font:clamp(19px,3vw,35px) Georgia,serif;letter-spacing:4px;margin-top:10px}
 #prompt{position:absolute;bottom:14%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:13px 38px;color:#e3dac4;font-size:11px;letter-spacing:2px;text-shadow:0 2px 6px #000;background:linear-gradient(90deg,transparent,#071015d0 20%,#071015d0 80%,transparent)}
+#bowHud{position:absolute;top:6%;left:5%;color:#e3dac4;opacity:0;transition:opacity .4s;text-shadow:0 2px 6px #000;font-size:12px;letter-spacing:2px;background:#071015a8;padding:8px 14px;border:1px solid #c9aa7d55}
 #toast{position:absolute;top:6%;right:5%;color:#c8cdc4;opacity:0;transition:opacity .4s;text-shadow:0 2px 6px #000;font-size:10px;letter-spacing:3px}
 #radio{position:absolute;bottom:23%;left:7%;right:7%;text-align:center;color:#e7e3d9;font:clamp(16px,2vw,23px) Tahoma,Arial,sans-serif;text-shadow:0 2px 6px #000,0 0 16px #000;line-height:1.8}
 #debug{position:absolute;left:12px;top:12px;padding:6px;background:#081015b8;color:#a6c3c8;font:11px monospace}
@@ -97,7 +98,7 @@ h1{font-size:clamp(32px,8vw,60px)}
 <div id="ui">
 <div id="chapter"><div id="chapterNum"></div><div id="chapterName"></div></div>
 <div id="prompt" class="hidden"></div>
-<div id="toast"></div>
+<div id="toast"></div><div id="bowHud">🏹 F / Q / X · 6 ARROWS</div>
 <div id="radio" class="hidden" dir="rtl">…تسمعني؟ الرسالة لازم توصل قبل ما يطلع الماء</div>
 <div id="debug" class="hidden"></div>
 <button id="skip" class="hidden">ENTER &nbsp; / &nbsp; SKIP</button>
@@ -176,7 +177,7 @@ h1{font-size:clamp(32px,8vw,60px)}
 <b>SPACE</b><span>Jump</span>
 <b>E</b><span>Grab / release / interact</span>
 <b>W / ↑</b><span>Climb ladder</span>
-<b>F</b><span>Shoot arrow</span>
+<b>F / Q / X</b><span>Shoot arrow</span>
 <b>C</b><span>Dodge roll</span>
 <b>R</b><span>Headset</span>
 <b>ESC</b><span>Pause / back</span>
@@ -7371,7 +7372,7 @@ part(steamTarget,'sphere',M.redlamp,0,0,0,.09,.09,.09);
 part(scene,'cylinder',M.iron,272,16.6,-.4,.035,1.4,.035);
 const heldBow=group(scene,0,-10,0);
 for(let i=0;i<7;i++){const a=-1.05+i*.35;part(heldBow,'cylinder',M.wood,Math.cos(a)*.16,Math.sin(a)*.62,0,.025,.34,.025,0,0,a+PI/2)}
-part(heldBow,'cylinder',M.steel,-.14,0,0,.008,1.18,.008);
+const heldBowString=part(heldBow,'cylinder',M.steel,-.14,0,0,.008,1.18,.008);
 heldBow.visible=false;
 const arrows=[];
 for(let i=0;i<8;i++){const g=group(scene,0,-10,0);
@@ -7383,18 +7384,19 @@ function shootArrow(){
 if(state!=='play'||p.climb||p.grab||p.mantle||bowState.cool>0)return;
 if(bowState.arrows<=0){toast('NO ARROWS — RECOVER THEM');audio.hiss(900,.05,.15);return}
 const a=arrows.find(q=>!q.active&&!q.stuck&&!q.pending);if(!a)return;
-bowState.arrows--;bowState.cool=.9;bowState.shoot=1.1;bowState.pending=.55;p.shootAnim=1.1;
-a.active=false;a.pending=true;a.stuck=false;a.x=p.x+p.face*.55;a.y=p.y+1.32;a.vx=p.face*19;a.vy=4.6;
+bowState.arrows--;bowState.cool=.85;bowState.shoot=.85;bowState.pending=.45;p.shootAnim=.85;
+a.active=false;a.pending=true;a.stuck=false;a.x=p.x+p.face*.58;a.y=p.y+1.42;a.vx=p.face*19;a.vy=2.6;
 a.g.visible=true;a.g.position.set(a.x,a.y,.18);a.g.rotation.z=Math.atan2(a.vy,a.vx);
 audio.hiss(2400,.07,.35,'bandpass');audio.tone(620,240,.05,.18);
 toast('🏹 '+bowState.arrows+' ARROWS');
 }
 function updateArrows(dt){
+const bh=$('bowHud');if(bh){bh.textContent='🏹 F / Q / X · '+bowState.arrows+' ARROWS';bh.style.opacity=state==='play'?1:0}
 bowState.cool=Math.max(0,bowState.cool-dt);bowState.shoot=Math.max(0,bowState.shoot-dt);
 heldBow.visible=bowState.shoot>0;
-if(heldBow.visible){heldBow.position.set(p.x+p.face*.48,p.y+1.3,.22);heldBow.rotation.y=p.face===1?0:PI;heldBow.rotation.z=p.face*.08}
+if(heldBow.visible&&!hero){heldBow.position.set(p.x+p.face*.55,p.y+1.42,.1);heldBow.rotation.y=p.face===1?0:PI;heldBow.rotation.z=p.face*.05}
 for(const a of arrows){
- if(a.pending){bowState.pending-=dt;a.x=p.x+p.face*.55;a.y=p.y+1.32;
+ if(a.pending){bowState.pending-=dt;a.x=p.x+p.face*.58;a.y=p.y+1.42;a.g.position.set(a.x,a.y,.1);a.g.rotation.z=Math.atan2(a.vy,a.vx);
   if(bowState.pending<=0){a.pending=false;a.active=true;a.g.visible=true;audio.hiss(2400,.07,.35,'bandpass')}continue}
  if(a.stuck){if(Math.abs(p.x-a.x)<.75&&Math.abs(p.y-a.y)<1.5){a.stuck=false;a.g.visible=false;bowState.arrows=Math.min(6,bowState.arrows+1);toast('🏹 ARROW RECOVERED · '+bowState.arrows);audio.metal(.25)}continue}
  if(!a.active)continue;
@@ -7770,7 +7772,7 @@ displayPose:snapshot(nodes),transitionPose:snapshot(nodes),
 displayOffset:offset.position.clone(),lastTravel:0,
 jumpSamples:null,clipFloor:{},lastMode:'Idle'
 };
-for(const name of ['Walk','Run','JumpRun','UppercutHit']){
+for(const name of ['Walk','Run','JumpRun','UppercutHit','Shoot','PanicRun','IdleVar']){
 if(!named[name])continue;
 let minimum=Infinity;
 const count=name==='JumpRun'?81:24;
@@ -8249,13 +8251,35 @@ sampleAnimation(h,'Swim',worldTime%h.clips.Swim.duration,1);
 h.offset.position.copy(h.baseOffset);h.offset.position.y-=.65;applyHeroRoot();applyAnimatedArmOverrides();
 }else if(mode==='IdleVar'){
 sampleAnimation(h,'IdleVar',h.clips.IdleVar.duration-p.idleVar,1);
-h.offset.position.copy(h.baseOffset);applyHeroRoot();applyAnimatedArmOverrides();
+h.offset.position.copy(h.baseOffset);h.offset.position.y+=(h.clipFloor.IdleVar||0);applyHeroRoot();applyAnimatedArmOverrides();
 }else if(mode==='DodgeRoll'){
+const rollT=clamp((1.4-p.roll)/1.4,0,1);
 sampleAnimation(h,'PanicRun',(1.4-p.roll)*1.8,1.8);
-h.offset.position.copy(h.baseOffset);applyHeroRoot();
+h.offset.position.copy(h.baseOffset);h.offset.position.y+=(h.clipFloor.PanicRun||0);
+applyHeroRoot();
+const hipPos=bonePosition(h.bones.Hips);
+const pin=V(p.x+p.rollDir*.14*Math.sin(rollT*PI*2)-hipPos.x,0,p.z-hipPos.z).applyAxisAngle(UP,-p.yaw);
+h.offset.position.add(pin);h.root.updateMatrixWorld(true);
 }else if(mode==='Shoot'){
-sampleAnimation(h,'Shoot',(1.1-p.shootAnim)*3,3);
-h.offset.position.copy(h.baseOffset);applyHeroRoot();applyAnimatedArmOverrides();
+const shootT=clamp((.85-p.shootAnim)/.85,0,1);
+sampleAnimation(h,'Shoot',.9+shootT*2.65,3.1);
+h.offset.position.copy(h.baseOffset);h.offset.position.y+=(h.clipFloor.Shoot||0);
+applyHeroRoot();
+// Bow sits in the left (bow) hand; right hand draws the string back,
+// releases at shootT~.53 (pending .45s), then follows through.
+const draw=smooth(shootT/.53)*(1-smooth((shootT-.53)/.12));
+const grip=bonePosition(h.bones.LeftHand);
+heldBow.visible=true;
+heldBow.position.copy(grip).add(heroVector(.06,.02,0));
+heldBow.rotation.set(0,p.yaw,p.face*.05);
+heldBowString.position.x=-.14-draw*.24;
+const rightArm=h.arms.find(a=>a.sign===1);
+if(rightArm){
+ const stringPoint=grip.clone().add(heroVector(-.1-draw*.34,.03,.16));
+ solveBones(rightArm.arm,rightArm.fore,rightArm.hand,stringPoint,heroVector(-1,-.55,.45),rightArm.l1,rightArm.l2);
+ h.root.updateMatrixWorld(true);
+}
+applyAnimatedArmOverrides();
 }else if(mode==='Climb'){
 const m=p.mantle;
 sampleAnimation(h,'Climb',m.time,m.reverse?-1:1);
@@ -8420,7 +8444,7 @@ next.play();b.anim=name;
 next.setEffectiveTimeScale(rate);
 }
 const beast=createCreature();
-const beast2={root:group(),inner:null,bones:{},rest:{},loaded:false};
+const beast2={root:group(),inner:null,bones:{},rest:{},loaded:false,phase:0,yaw:-PI/2,prevDir:-1,turn:0,lens:null,amp:0};
 beast2.inner=group(beast2.root);beast2.inner.rotation.y=0;beast2.inner.scale.setScalar(.0105);beast2.root.visible=false;
 (async()=>{try{
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);await MeshoptDecoder.ready;
@@ -8433,37 +8457,103 @@ function animateParasite(dt){
 const b=beast;beast2.root.visible=b.zone===2&&Math.abs(p.x-b.x)<26;
 b.inner.visible=b.zone!==2;
 if(!beast2.loaded||!beast2.root.visible)return;
-const spd=Math.abs(b.speed),ph=b.phase*2.2,atk=b.mode==='attack'?Math.sin(clamp(b.attackT/2.1,0,1)*PI):0;
-beast2.root.position.set(b.x+b.dir*atk*.22,b.y-.12,b.z+.55);beast2.root.rotation.y=b.yaw;
-beast2.inner.position.y=Math.abs(Math.sin(ph))*.055*Math.min(1,spd)+atk*.1;
-beast2.inner.rotation.x=0;
-const names=['spine','spine1','spine2','neck','head','leftshoulder','leftarm','leftforearm','lefthand','rightshoulder','rightarm','rightforearm','righthand','leftupleg','leftleg','leftfoot','rightupleg','rightleg','rightfoot'];
-for(const n of names){const o=beast2.bones['mixamorig'+n];if(o&&beast2.rest[o.name])o.quaternion.copy(beast2.rest[o.name])}
+const bone=n=>beast2.bones['mixamorig'+n];
+const names=['hips','spine','spine1','spine2','neck','head','leftshoulder','leftarm','leftforearm','lefthand','rightshoulder','rightarm','rightforearm','righthand','leftupleg','leftleg','leftfoot','lefttoebase','rightupleg','rightleg','rightfoot','righttoebase'];
+for(const n of names){const o=bone(n);if(o&&beast2.rest[o.name])o.quaternion.copy(beast2.rest[o.name])}
+// Model local forward is +Z, lateral axis is X: yaw the root so it faces
+// travel direction in profile (was facing the camera, walking sideways).
+if(b.dir!==beast2.prevDir){beast2.turn=1;beast2.prevDir=b.dir}
+beast2.turn=Math.max(0,beast2.turn-dt*1.6);
+let yawTarget=b.dir*PI/2;
+while(yawTarget-beast2.yaw>PI)yawTarget-=PI*2;
+while(yawTarget-beast2.yaw<-PI)yawTarget+=PI*2;
+beast2.yaw=damp(beast2.yaw,yawTarget,3.4,dt);
+const spd=Math.abs(b.speed),dir=b.dir;
+const attacking=b.mode==='attack';
+const u=attacking?clamp(b.attackT/2.167,0,1):0;
+// Distance-based stride: phase advances by metres travelled, so planted
+// feet move backward relative to the body at exactly ground speed.
+const ampTarget=clamp(spd/2.1,0,1);
+beast2.amp=damp(beast2.amp,attacking?0:ampTarget,5,dt);
+const amp=beast2.amp,chase=clamp((spd-2.2)/3.3,0,1);
+const stride=clamp(.92+spd*.15,.95,1.78)*(.48+.52*amp);
+if(!attacking)beast2.phase=(beast2.phase+spd*dt/Math.max(.3,stride))%1;
+const ph=beast2.phase;
+beast2.idleW=damp(beast2.idleW||0,spd<.12&&!attacking?1:0,4,dt);
+// Attack timeline: windup (telegraph) -> hold -> strike at u~.6 -> recover.
+const wind=attacking?smooth(u/.42):0;
+const strike=attacking?smooth((u-.5)/.13):0;
+const recover=attacking?smooth((u-.68)/.3):0;
+const fistUp=wind*(1-strike),fistHit=strike*(1-recover);
+const bob=attacking?(-.05*fistUp-.09*fistHit):(-.028*amp-.024*amp*(.5+.5*Math.cos(ph*PI*4)));
+const sway=attacking?0:.034*amp*Math.sin(ph*PI*2);
+beast2.root.position.set(b.x,b.y-.1+bob,b.z+.38+sway);
+beast2.root.rotation.y=beast2.yaw;
+beast2.inner.position.y=0;beast2.inner.rotation.x=0;
 beast2.root.updateMatrixWorld(true);
-const Z=V(0,0,1),Y=V(0,1,0),bone=n=>beast2.bones['mixamorig'+n];
-const gait=Math.min(1,spd*.75),swing=Math.sin(ph)*.48*gait;
-rotateWorld(bone('spine'),Z,-b.dir*(.16+atk*.18));
-rotateWorld(bone('spine1'),Z,-b.dir*.07);
-rotateWorld(bone('head'),Z,b.dir*.1);
-rotateWorld(bone('head'),Y,Math.sin(worldTime*.9)*.22);
-for(const side of ['left','right']){
- const arm=bone(side+'arm'),fore=bone(side+'forearm');
- if(arm&&fore){
-  beast2.root.updateMatrixWorld(true);
-  const av=bonePosition(fore).sub(bonePosition(arm));
-  const sign=Math.sign(av.x)||1;
-  const phaseSwing=(side==='left'?swing:-swing);
-  const raise=side==='right'?atk*2.15:atk*.55;
-  rotateWorld(arm,Z,-sign*(1.12-raise)+phaseSwing*.55);
-  beast2.root.updateMatrixWorld(true);
-  rotateWorld(fore,Z,-b.dir*(.28+atk*.45)+phaseSwing*.25);
- }
+if(!beast2.lens){
+ const L=(a,c)=>bonePosition(bone(a)).distanceTo(bonePosition(bone(c)));
+ beast2.lens={arm:L('leftarm','leftforearm'),fore:L('leftforearm','lefthand'),
+  thigh:L('leftupleg','leftleg'),shin:L('leftleg','leftfoot')};
 }
-rotateWorld(bone('leftupleg'),Z,swing);
-rotateWorld(bone('rightupleg'),Z,-swing);
-rotateWorld(bone('leftleg'),Z,-Math.max(0,Math.sin(ph))*.62*gait);
-rotateWorld(bone('rightleg'),Z,-Math.max(0,-Math.sin(ph))*.62*gait);
+const Z=V(0,0,1),Y=V(0,1,0),X=V(1,0,0);
+// Hips: roll toward stance leg, counter-yaw against shoulders, turn lean.
+rotateWorld(bone('hips'),X,.07*amp*Math.sin(ph*PI*2)+beast2.turn*.1);
+rotateWorld(bone('hips'),Y,-.09*amp*Math.sin(ph*PI*2));
+// Spine: heavy forward hunch growing with speed; windup leans back,
+// strike drives the whole torso forward and down.
+const lean=.19+.15*amp+.13*chase-.24*fistUp+.36*fistHit;
+rotateWorld(bone('spine'),Z,-dir*lean*.45);
+rotateWorld(bone('spine1'),Z,-dir*lean*.35);
+rotateWorld(bone('spine2'),Z,-dir*lean*.2);
+rotateWorld(bone('spine1'),Y,.13*amp*Math.sin(ph*PI*2)+.3*fistUp-.35*fistHit);
+rotateWorld(bone('spine'),X,.05*amp*Math.sin(ph*PI*2+1));
+// Head: stabilised against bob, gaze forward, scanning while searching.
+rotateWorld(bone('neck'),Z,dir*lean*.38);
+rotateWorld(bone('head'),Z,dir*(lean*.22-.04)+.03*Math.sin(worldTime*1.7));
+rotateWorld(bone('head'),Y,(b.mode==='search'||b.mode==='listen'?.38*Math.sin(worldTime*.85):.06*Math.sin(ph*PI*2))-.25*fistUp);
 beast2.root.updateMatrixWorld(true);
+// Feet: stance phase plants the foot (linear backward travel = ground
+// speed, no skating); swing phase lifts and reaches forward.
+const half=.31*stride,rootZ=b.z+.38;
+const footTarget=(side,offset)=>{
+ const uu=(ph+offset)%1;let xr,yr;
+ if(attacking){ // braced stance: front foot planted ahead, back foot trailing
+  xr=side==='left'?dir*.34:-dir*.3;yr=0;
+ }else if(uu<.62){const v=uu/.62;xr=dir*(half-v*2*half);yr=0}
+ else{const v=(uu-.62)/.38;xr=dir*(-half+smooth(v)*2*half);yr=(.05+.12*amp)*Math.sin(v*PI)}
+ xr=mix(xr,side==='left'?.04:-.04,beast2.idleW||0);yr*=1-(beast2.idleW||0);
+ return V(b.x+xr,b.y+.03+yr,rootZ+(side==='left'?.15:-.15));
+};
+for(const[side,off]of[['left',0],['right',.5]]){
+ const target=footTarget(side,off);
+ solveBones(bone(side+'upleg'),bone(side+'leg'),bone(side+'foot'),target,V(dir,.12,0),beast2.lens.thigh,beast2.lens.shin);
+ beast2.root.updateMatrixWorld(true);
+ // Foot pitch: heel strike -> flat -> toe-off in stance, dorsiflex in swing.
+ const uu=(ph+off)%1;let pitch=0;
+ if(!attacking&&amp>.05)pitch=uu<.62?(-.18+.5*(uu/.62)):.32-.5*((uu-.62)/.38);
+ rotateWorld(bone(side+'foot'),Z,-dir*pitch*amp);
+ beast2.root.updateMatrixWorld(true);
+}
+// Arms: IK hands swinging opposite the same-side leg, elbows bent back.
+// Right arm becomes the fist: raised telegraph, then slam down-forward.
+for(const side of['left','right']){
+ const sgn=side==='left'?1:-1;
+ const legSwing=Math.sin(ph*PI*2+(side==='left'?0:PI));
+ let hx=b.x-dir*legSwing*(.15+.19*amp),hy=b.y+1.08+.04*amp*Math.cos(ph*PI*2),hz=rootZ+sgn*.35;
+ if(attacking){
+  if(side==='right'){
+   hx=b.x+dir*(-.05-.55*fistUp+.68*fistHit);
+   hy=b.y+1.02+1.05*fistUp-.08*fistHit;
+   hz=rootZ-.3;
+  }else{
+   hx=b.x-dir*(.15+.3*fistHit);hy=b.y+1.05+.2*fistUp;hz=rootZ+.38;
+  }
+ }
+ solveBones(bone(side+'arm'),bone(side+'forearm'),bone(side+'hand'),
+  V(hx,hy,hz),V(-dir,-.55,sgn*.35),beast2.lens.arm,beast2.lens.fore);
+ beast2.root.updateMatrixWorld(true);
+}
 }
 
 function updateCreature(dt){
@@ -9249,7 +9339,7 @@ updateMantle(dt);
 return;
 }
 if(consume('KeyE'))interact();
-if(consume('KeyF'))shootArrow();
+if(consume('KeyF','KeyQ','KeyX'))shootArrow();
 p.rollCooldown=Math.max(0,p.rollCooldown-dt);p.shootAnim=Math.max(0,p.shootAnim-dt);
 const blindNear=beast.zone===1&&(beast.mode==='chase'||beast.mode==='investigate')&&Math.abs(beast.x-p.x)<3.4;
 if((consume('KeyC')||(blindNear&&p.ground&&Math.abs(p.vx)>1.6))&&p.ground&&!p.climb&&!p.grab&&p.roll<=0&&p.rollCooldown<=0){
@@ -9303,7 +9393,8 @@ p.crouch=damp(p.crouch,sneak?1:0,10,dt);
 const maxSpeed=p.grab?(p.grab===cart?1.48:1.66):sneak?1.12:running?5.4:p.radio?1.6:2.48;
 let target=dir*maxSpeed*clamp(1-depth*.85,.48,1);
 if(p.action>.22)target*=.28;
-if(dir&&!p.grab&&p.action<=0&&!p.runJump){
+if(p.shootAnim>0)target*=.16;
+if(dir&&!p.grab&&p.action<=0&&!p.runJump&&p.shootAnim<=0){
 if(p.face!==dir)resetFootLocks();
 p.face=dir;
 }
@@ -9450,7 +9541,7 @@ else if(p.x>137.7&&p.x<139.4&&!gate.open)msg='THE GATE SWITCH IS BEHIND YOU';
 else if(p.x>160&&p.x<168)msg='CHAPTER II · CLIMB TO THE SURFACE · WATER BELOW';
 else if(p.x>195.8&&p.x<209)msg='WALK QUIETLY  ·  S  SNEAK  ·  DO NOT RUN';
 else if(p.x>225&&p.x<242)msg='SUNLIGHT — BUT THE DOOR IS SEALED';
-else if(p.x>258&&p.x<286)msg='F 🏹 SHOOT THE TARGET · MIND THE STEAM · E AT THE LEVER';
+else if(p.x>258&&p.x<286)msg='F / Q / X 🏹 SHOOT THE TARGET · MIND THE STEAM · E AT THE LEVER';
 else if(p.x>288&&p.x<306)msg='WALK QUIETLY  ·  S  SNEAK  ·  DO NOT RUN';
 else if(p.x>326&&p.x<341)msg='THE SEAL IS ANSWERING…';
 }
@@ -9748,7 +9839,7 @@ if(state!=='play'){
 if(['ArrowDown','ArrowUp'].includes(code)&&!e.repeat){e.preventDefault();navigate(code==='ArrowDown'?1:-1)}
 return;
 }
-if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyS','KeyW','KeyE','KeyR','ShiftLeft','ShiftRight'].includes(code)){
+if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyS','KeyW','KeyE','KeyR','KeyF','KeyQ','KeyX','KeyC','ShiftLeft','ShiftRight'].includes(code)){
 e.preventDefault();keyDown(code,e.repeat);
 }
 });
